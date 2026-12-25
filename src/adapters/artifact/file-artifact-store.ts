@@ -39,8 +39,15 @@ export class FileArtifactStore implements ArtifactStore {
       createdAt: input.createdAt,
       expiresAt: input.expiresAt,
     };
-    await writeFile(this.blobPath(id), input.bytes);
-    await writeFile(this.metaPath(id), JSON.stringify(record), 'utf8');
+    try {
+      await writeFile(this.blobPath(id), input.bytes);
+      await writeFile(this.metaPath(id), JSON.stringify(record), 'utf8');
+    } catch (error) {
+      // 写入中途失败时清理半成品，避免留下无元数据的孤儿字节文件。
+      await unlink(this.blobPath(id)).catch(() => undefined);
+      await unlink(this.metaPath(id)).catch(() => undefined);
+      throw error;
+    }
     return record;
   }
 
@@ -54,6 +61,7 @@ export class FileArtifactStore implements ArtifactStore {
       return { ...meta, bytes };
     } catch (error) {
       if (isNotFound(error)) {
+        // 产物已过期清理或从未存在，统一按不存在返回。
         return null;
       }
       throw error;
@@ -83,11 +91,13 @@ export class FileArtifactStore implements ArtifactStore {
       try {
         meta = JSON.parse(await readFile(this.metaPath(id), 'utf8')) as ArtifactRecord;
       } catch {
+        // 元数据损坏或不可读时跳过，避免清理过程因单条脏数据中断。
         continue;
       }
       if (new Date(meta.expiresAt).getTime() > nowMs) {
         continue;
       }
+      // 清理阶段以“尽量删除”为目标：单文件删除失败不阻塞其余过期产物回收。
       await unlink(this.metaPath(id)).catch(() => undefined);
       await unlink(this.blobPath(id)).catch(() => undefined);
       removed += 1;

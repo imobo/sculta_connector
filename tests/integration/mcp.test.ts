@@ -6,6 +6,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 import { createTestConfig, type AppConfig } from '../../src/config/index.js';
+import { evalOutputSchema, exportOutputSchema, inspectOutputSchema } from '../../src/contracts/schemas.js';
 import type { FakeScultaGatewayOptions } from '../../src/adapters/sculta/fake-sculta-gateway.js';
 import { createMcpApp } from '../../src/transport/mcp.js';
 import { createTestContext, signAssertion, type TestContext } from '../helpers.js';
@@ -101,18 +102,14 @@ describe('MCP transport', () => {
     }
 
     const inspectResult = await client.callTool({ name: 'inspect', arguments: { topic: 'deform' } });
-    expect(JSON.parse(textOf(inspectResult))).toEqual({ topic: 'deform', spec: 'Sculta spec topic: deform' });
+    const inspectPayload = inspectOutputSchema.parse(JSON.parse(textOf(inspectResult)));
+    expect(inspectPayload).toEqual({ topic: 'deform', spec: 'Sculta spec topic: deform' });
 
     const evalResult = await client.callTool({
       name: 'eval',
       arguments: { code: 'p = box(1, 1, 1)', unit: 'mm' },
     });
-    const evalPayload = JSON.parse(textOf(evalResult)) as {
-      ok: boolean;
-      boolean_approximate: boolean;
-      elapsed_ms: number;
-      parts: Record<string, Record<string, unknown>>;
-    };
+    const evalPayload = evalOutputSchema.parse(JSON.parse(textOf(evalResult)));
     expect(evalPayload.ok).toBe(true);
     expect(evalPayload.boolean_approximate).toBe(false);
     expect(evalPayload.elapsed_ms).toBe(1.25);
@@ -122,14 +119,7 @@ describe('MCP transport', () => {
       name: 'export',
       arguments: { code: 'p = box(1, 1, 1)', format: 'glb' },
     });
-    const exportPayload = JSON.parse(textOf(exportResult)) as {
-      download_url: string;
-      filename: string;
-      size_bytes: number;
-      format: string;
-      expires_at: string;
-      invariants: { watertight: boolean; non_manifold: number; verts: number; faces: number; exec_ms: number };
-    };
+    const exportPayload = exportOutputSchema.parse(JSON.parse(textOf(exportResult)));
     expect(exportPayload.filename).toBe('model.glb');
     expect(exportPayload.format).toBe('glb');
     expect(exportPayload.size_bytes).toBe(Buffer.byteLength('fake:glb:p = box(1, 1, 1)'));
@@ -151,6 +141,12 @@ describe('MCP transport', () => {
 
     const tampered = await fetch(`${exportPayload.download_url}x`);
     expect(tampered.status).toBe(404);
+
+    const parsedUrl = new URL(exportPayload.download_url);
+    const repeatedQuery = await fetch(
+      `${running.baseUrl}${parsedUrl.pathname}?exp=1&exp=2&sig=${parsedUrl.searchParams.get('sig')}`,
+    );
+    expect(repeatedQuery.status).toBe(404);
 
     expect(running.context.audit.events.some((event) => event.event === 'sculta_artifact_downloaded')).toBe(true);
 

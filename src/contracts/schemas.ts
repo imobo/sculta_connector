@@ -38,7 +38,7 @@ export const exportInputSchema = z
     unit: unitSchema.optional(),
     part: partSchema.optional(),
     format: formatSchema,
-    size: renderSizeSchema.optional(),
+    size: renderSizeSchema.describe('PNG 渲染尺寸（像素），默认 512；仅 png 生效').optional(),
   })
   .strict();
 

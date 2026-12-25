@@ -44,6 +44,8 @@ async function bootstrap(): Promise<void> {
       : new HttpScultaGateway({
           baseUrl: config.sculta.baseUrl as string,
           requestTimeoutMs: config.sculta.requestTimeoutMs,
+          maxResponseBytes: config.mcp.maxResponseBytes,
+          maxBinaryBytes: config.artifact.maxBytes,
           logger,
         });
   const artifactStore: ArtifactStore =

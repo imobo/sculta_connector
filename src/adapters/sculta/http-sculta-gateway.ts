@@ -35,6 +35,10 @@ const healthSchema = z.object({
 export interface HttpScultaGatewayOptions {
   baseUrl: string;
   requestTimeoutMs: number;
+  /** 上游 JSON/规范文本的读取上限（按 Content-Length 预检），避免大响应进入内存后才被预算拦截。 */
+  maxResponseBytes?: number;
+  /** 二进制导出产物的读取上限（按 Content-Length 预检 + 读后兜底）。 */
+  maxBinaryBytes?: number;
   logger?: Pick<Logger, 'warn'>;
 }
 
@@ -152,7 +156,29 @@ export class HttpScultaGateway implements ScultaGateway {
     try {
       return JSON.parse(text);
     } catch {
+      // 非 JSON 响应按契约不符处理，由调用方映射为 UPSTREAM_ERROR。
       return undefined;
+    }
+  }
+
+  /** 在读取响应体前按 Content-Length 预检上限；缺少该头时由读取后的兜底检查负责。 */
+  private async rejectIfContentLengthExceeds(
+    response: Response,
+    maxBytes: number | undefined,
+    message: string,
+    details: Record<string, unknown>,
+  ): Promise<void> {
+    if (maxBytes === undefined) {
+      return;
+    }
+    const raw = response.headers.get('content-length');
+    if (raw === null) {
+      return;
+    }
+    const size = Number(raw);
+    if (Number.isFinite(size) && size > maxBytes) {
+      await response.body?.cancel();
+      throw new ScultaConnectorError('VALIDATION_ERROR', message, { details });
     }
   }
 
@@ -205,6 +231,7 @@ export class HttpScultaGateway implements ScultaGateway {
   async health(options?: GatewayCallOptions): Promise<ScultaHealth> {
     const response = await this.request('/health', { method: 'GET' }, options);
     if (!response.ok) {
+      await response.body?.cancel();
       return { ok: false };
     }
     const parsed = healthSchema.safeParse(await this.readJson(response));
@@ -224,6 +251,12 @@ export class HttpScultaGateway implements ScultaGateway {
     if (!response.ok) {
       await this.mapUpstreamError(response);
     }
+    await this.rejectIfContentLengthExceeds(
+      response,
+      this.options.maxResponseBytes,
+      `规范内容超出响应预算（${this.options.maxResponseBytes} 字节）`,
+      { max_response_bytes: this.options.maxResponseBytes },
+    );
     return this.readText(response);
   }
 
@@ -244,6 +277,12 @@ export class HttpScultaGateway implements ScultaGateway {
     if (!response.ok) {
       await this.mapUpstreamError(response);
     }
+    await this.rejectIfContentLengthExceeds(
+      response,
+      this.options.maxResponseBytes,
+      `上游观察结果超出响应预算（${this.options.maxResponseBytes} 字节）`,
+      { max_response_bytes: this.options.maxResponseBytes },
+    );
     const parsed = observationSchema.safeParse(await this.readJson(response));
     if (!parsed.success) {
       this.options.logger?.warn({ issues: parsed.error.issues }, 'sculta-server 观察结果不符合预期契约');
@@ -283,7 +322,20 @@ export class HttpScultaGateway implements ScultaGateway {
     if (!response.ok) {
       await this.mapUpstreamError(response);
     }
+    await this.rejectIfContentLengthExceeds(
+      response,
+      this.options.maxBinaryBytes,
+      `导出产物超出大小上限（${this.options.maxBinaryBytes} 字节），请降低模型复杂度或改用更紧凑的格式`,
+      { max_artifact_bytes: this.options.maxBinaryBytes },
+    );
     const bytes = await this.readBytes(response);
+    if (this.options.maxBinaryBytes !== undefined && bytes.length > this.options.maxBinaryBytes) {
+      throw new ScultaConnectorError(
+        'VALIDATION_ERROR',
+        `导出产物超出大小上限（${this.options.maxBinaryBytes} 字节），请降低模型复杂度或改用更紧凑的格式`,
+        { details: { max_artifact_bytes: this.options.maxBinaryBytes } },
+      );
+    }
     return { bytes, invariants: parseBinaryInvariants(response.headers) };
   }
 }

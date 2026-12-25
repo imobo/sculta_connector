@@ -147,7 +147,7 @@ Annotations：`readOnlyHint=false`、`destructiveHint=false`、`idempotentHint=f
 
 ```json
 {
-  "download_url": "https://sculta-connector.sculta-connector.svc/artifacts/0123456789abcdef0123456789abcdef?exp=1800000000&sig=...",
+  "download_url": "https://sculta-connector.sculta-connector.svc:8443/artifacts/0123456789abcdef0123456789abcdef?exp=1800000000&sig=...",
   "filename": "model.glb",
   "size_bytes": 123456,
   "format": "glb",

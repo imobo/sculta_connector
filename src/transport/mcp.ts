@@ -310,10 +310,12 @@ export async function createMcpApp(options: McpAppOptions): Promise<FastifyInsta
 
   app.get('/artifacts/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
-    const query = req.query as { exp?: string; sig?: string };
-    const exp = Number(query.exp);
+    const query = req.query as { exp?: unknown; sig?: unknown };
+    const expRaw = typeof query.exp === 'string' ? query.exp : undefined;
+    const sig = typeof query.sig === 'string' ? query.sig : '';
+    const exp = expRaw === undefined ? Number.NaN : Number(expRaw);
     try {
-      const download = await options.services.artifactService.download(id, exp, query.sig ?? '');
+      const download = await options.services.artifactService.download(id, exp, sig);
       await options.audit.log('sculta_artifact_downloaded', {
         user_id: download.userId,
         artifact_id: download.artifactId,

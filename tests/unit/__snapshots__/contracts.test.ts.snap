@@ -124,6 +124,7 @@ exports[`contracts > keeps the tool manifest stable 1`] = `
           "type": "string",
         },
         "size": {
+          "description": "PNG 渲染尺寸（像素），默认 512；仅 png 生效",
           "maximum": 2048,
           "minimum": 64,
           "type": "integer",

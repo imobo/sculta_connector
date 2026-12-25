@@ -171,6 +171,76 @@ describe('HttpScultaGateway', () => {
     });
   });
 
+  it('rejects oversized upstream responses before reading them into memory', async () => {
+    const gateway = new HttpScultaGateway({
+      baseUrl,
+      requestTimeoutMs: 5_000,
+      maxResponseBytes: 10,
+      maxBinaryBytes: 4,
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      mockFetch(
+        async () =>
+          new Response(JSON.stringify(observation), {
+            status: 200,
+            headers: { 'content-type': 'application/json', 'content-length': '999' },
+          }),
+      ),
+    );
+    await expect(gateway.evalJson({ code: 'x', strict: true })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: { max_response_bytes: 10 },
+    });
+
+    vi.stubGlobal(
+      'fetch',
+      mockFetch(async () => new Response('spec text', { status: 200, headers: { 'content-length': '999' } })),
+    );
+    await expect(gateway.spec(undefined)).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: { max_response_bytes: 10 },
+    });
+
+    const binaryHeaders = {
+      'content-length': '5',
+      'x-sculta-watertight': 'true',
+      'x-sculta-nonmanifold': '0',
+      'x-sculta-verts': '8',
+      'x-sculta-faces': '6',
+    };
+    vi.stubGlobal(
+      'fetch',
+      mockFetch(async () => new Response(new Uint8Array([1, 2, 3, 4, 5]), { status: 200, headers: binaryHeaders })),
+    );
+    await expect(gateway.evalBinary({ code: 'x', strict: true, format: 'glb' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: { max_artifact_bytes: 4 },
+    });
+
+    // 缺少 Content-Length 时在读取后兜底拦截。
+    vi.stubGlobal(
+      'fetch',
+      mockFetch(
+        async () =>
+          new Response(new Uint8Array([1, 2, 3, 4, 5]), {
+            status: 200,
+            headers: {
+              'x-sculta-watertight': 'true',
+              'x-sculta-nonmanifold': '0',
+              'x-sculta-verts': '8',
+              'x-sculta-faces': '6',
+            },
+          }),
+      ),
+    );
+    await expect(gateway.evalBinary({ code: 'x', strict: true, format: 'glb' })).rejects.toMatchObject({
+      code: 'VALIDATION_ERROR',
+      details: { max_artifact_bytes: 4 },
+    });
+  });
+
   it('maps upstream status codes and error messages to structured errors', async () => {
     const gateway = new HttpScultaGateway({ baseUrl, requestTimeoutMs: 5_000 });
 
