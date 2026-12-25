@@ -1,0 +1,21 @@
+# MCP 数据面与产物下载：只允许 cham-rag 命名空间访问 8443。
+# 产物下载依赖签名 URL 与 TTL；sidecar sculta-server 只监听 Pod 内 loopback，无需额外策略。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sculta-connector
+  namespace: sculta-connector
+spec:
+  podSelector:
+    matchLabels:
+      app: sculta-connector
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cham-rag
+      ports:
+        - protocol: TCP
+          port: 8443

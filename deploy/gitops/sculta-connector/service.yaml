@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: sculta-connector
+  namespace: sculta-connector
+  labels:
+    app: sculta-connector
+spec:
+  type: ClusterIP
+  selector:
+    app: sculta-connector
+  ports:
+    - name: mcp
+      port: 8443
+      targetPort: mcp
+      protocol: TCP

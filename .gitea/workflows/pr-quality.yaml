@@ -1,0 +1,49 @@
+name: PR - Quality Gates
+
+# PR 门禁：与 main 共用 scripts/ci/quality_gates.sh，避免命令漂移。
+# 不使用 GitHub 外部 action：内网 runner 无法访问 github.com；
+# 统一用 ci-worker 容器 + GITHUB_TOKEN 拉取 PR head。
+on:
+  pull_request:
+    branches:
+      - main
+
+concurrency:
+  group: pr-quality-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: 192.168.167.4/opsadmin/ci-worker:v7
+    defaults:
+      run:
+        shell: bash
+    env:
+      CI_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPO_URL: ${{ github.server_url }}/${{ github.repository }}.git
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Clone pull request
+        run: |
+          set -euo pipefail
+          cat > /tmp/askpass.sh <<'EOF'
+          #!/bin/sh
+          case "$1" in
+            *Username*) printf '%s\n' "ci-bot" ;;
+            *Password*) printf '%s\n' "$CI_GITHUB_TOKEN" ;;
+          esac
+          EOF
+          chmod +x /tmp/askpass.sh
+          GIT_ASKPASS=/tmp/askpass.sh GIT_TERMINAL_PROMPT=0 git clone --quiet "$REPO_URL" src
+          cd src
+          GIT_ASKPASS=/tmp/askpass.sh GIT_TERMINAL_PROMPT=0 git fetch --quiet origin "refs/pull/${PR_NUMBER}/head"
+          git checkout --quiet FETCH_HEAD
+          git log -1 --oneline
+
+      - name: Quality gates
+        run: |
+          cd src
+          bash scripts/ci/quality_gates.sh

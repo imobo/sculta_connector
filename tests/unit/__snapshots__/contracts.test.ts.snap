@@ -1,0 +1,157 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`contracts > keeps error codes stable 1`] = `
+[
+  "VALIDATION_ERROR",
+  "AUTH_INVALID",
+  "ARTIFACT_NOT_FOUND",
+  "SCRIPT_ERROR",
+  "SCRIPT_LIMIT_EXCEEDED",
+  "RATE_LIMITED",
+  "UPSTREAM_BUSY",
+  "UPSTREAM_ERROR",
+  "CONNECTOR_UNAVAILABLE",
+]
+`;
+
+exports[`contracts > keeps the tool manifest stable 1`] = `
+[
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "执行 Sculta-Pipe 脚本并返回观察文本、部件几何不变量、差异与警告；strict 默认开启，失败自动回滚；不导出二进制文件。Sculta-Pipe 语法可用 inspect 获取。",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 65536,
+          "minLength": 1,
+          "type": "string",
+        },
+        "part": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string",
+        },
+        "strict": {
+          "default": true,
+          "type": "boolean",
+        },
+        "unit": {
+          "enum": [
+            "m",
+            "cm",
+            "mm",
+            "um",
+            "in",
+            "ft",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "code",
+      ],
+      "type": "object",
+    },
+    "name": "eval",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+    },
+    "description": "只读获取 Sculta-Pipe 语言规范：不传 topic 返回基础速查；传 topic 返回 deform、curves、uv、normals、remesh、scene、stdlib 或 limits 领域规范。",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "topic": {
+          "enum": [
+            "deform",
+            "curves",
+            "uv",
+            "normals",
+            "remesh",
+            "scene",
+            "stdlib",
+            "limits",
+          ],
+          "type": "string",
+        },
+      },
+      "type": "object",
+    },
+    "name": "inspect",
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false,
+    },
+    "description": "执行 Sculta-Pipe 脚本并导出 glb、svg、step、3mf 或 png 产物；返回带时效的下载链接、文件名、字节数与几何不变量，不在响应中内联二进制。",
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "maxLength": 65536,
+          "minLength": 1,
+          "type": "string",
+        },
+        "format": {
+          "enum": [
+            "glb",
+            "svg",
+            "step",
+            "3mf",
+            "png",
+          ],
+          "type": "string",
+        },
+        "part": {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string",
+        },
+        "size": {
+          "description": "PNG 渲染尺寸（像素），默认 512；仅 png 生效",
+          "maximum": 2048,
+          "minimum": 64,
+          "type": "integer",
+        },
+        "strict": {
+          "default": true,
+          "type": "boolean",
+        },
+        "unit": {
+          "enum": [
+            "m",
+            "cm",
+            "mm",
+            "um",
+            "in",
+            "ft",
+          ],
+          "type": "string",
+        },
+      },
+      "required": [
+        "code",
+        "format",
+      ],
+      "type": "object",
+    },
+    "name": "export",
+  },
+]
+`;

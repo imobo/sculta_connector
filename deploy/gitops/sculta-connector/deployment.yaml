@@ -1,0 +1,121 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sculta-connector
+  namespace: sculta-connector
+  labels:
+    app: sculta-connector
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+spec:
+  # 一期单活跃副本：产物落 Pod 本地 emptyDir，签名下载链接指向 ClusterIP；
+  # 多副本会让下载请求落到没有该产物的 Pod。引入对象存储后再评估多副本。
+  replicas: 1
+  revisionHistoryLimit: 2
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: sculta-connector
+  template:
+    metadata:
+      labels:
+        app: sculta-connector
+    spec:
+      imagePullSecrets:
+        - name: harbor-secret
+      # 大于 SHUTDOWN_TIMEOUT_MS（10s），给优雅停机留余量。
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: sculta-connector
+          # CI 通过 Gitea Actions 自动 bump 这一行。
+          image: 192.168.167.4/opsadmin/sculta-connector:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: mcp
+              containerPort: 8443
+              protocol: TCP
+          envFrom:
+            - configMapRef:
+                name: sculta-connector-config
+            - secretRef:
+                name: sculta-connector-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: mcp-tls
+              mountPath: /run/tls/mcp
+              readOnly: true
+            - name: artifacts
+              mountPath: /var/lib/sculta-connector/artifacts
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: mcp
+              scheme: HTTPS
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: mcp
+              scheme: HTTPS
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: '500m'
+              memory: 512Mi
+        - name: sculta-server
+          # 上游未修改二进制，固定版本；镜像需提前同步到内部 Harbor。
+          # GPL-3.0-or-later 边界：不修改、不 fork，仅进程隔离调用。
+          image: 192.168.167.4/opsadmin/sculta-server:0.5.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - --bind
+            - 127.0.0.1:8080
+            - --workers
+            - '4'
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: '2'
+              memory: 512Mi
+      volumes:
+        - name: mcp-tls
+          secret:
+            secretName: sculta-connector-tls
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: artifacts
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

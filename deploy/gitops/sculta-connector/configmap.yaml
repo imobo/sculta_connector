@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sculta-connector-config
+  namespace: sculta-connector
+  annotations:
+    argocd.argoproj.io/sync-wave: '-4'
+data:
+  NODE_ENV: production
+  LOG_LEVEL: info
+  LOG_FORMAT: json
+  TZ: Asia/Shanghai
+  NO_PROXY: localhost,127.0.0.1
+  no_proxy: localhost,127.0.0.1
+  MCP_HOST: 0.0.0.0
+  MCP_PORT: '8443'
+  SHUTDOWN_TIMEOUT_MS: '10000'
+  ASSERTION_ISSUER: cham-rag
+  ASSERTION_AUDIENCE: sculta
+  ASSERTION_MAX_AGE_SECONDS: '60'
+  ASSERTION_CLOCK_SKEW_SECONDS: '30'
+  SCULTA_ADAPTER: http
+  SCULTA_BASE_URL: http://127.0.0.1:8080
+  SCULTA_REQUEST_TIMEOUT_MS: '25000'
+  SCULTA_MAX_CODE_BYTES: '65536'
+  SCULTA_PER_USER_CONCURRENCY: '2'
+  SCULTA_GLOBAL_MAX_CONCURRENCY: '8'
+  ARTIFACT_DIR: /var/lib/sculta-connector/artifacts
+  ARTIFACT_TTL_SECONDS: '3600'
+  ARTIFACT_MAX_BYTES: '16777216'
+  ARTIFACT_CLEANUP_INTERVAL_SECONDS: '300'
+  # 对外下载基址；按集群实际 Service/DNS 调整（Service 端口为 8443）。
+  ARTIFACT_PUBLIC_BASE_URL: https://sculta-connector.sculta-connector.svc:8443
+  MCP_TLS_CERT_FILE: /run/tls/mcp/tls.crt
+  MCP_TLS_KEY_FILE: /run/tls/mcp/tls.key
