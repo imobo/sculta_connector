@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+data/
+*.log
+
+# 明文 Secret / TLS 凭据，绝不入库
+deploy/secrets/*.env
+deploy/secrets/*.crt
+deploy/secrets/*.key
+deploy/secrets/*.csr
+deploy/secrets/*.json
+deploy/secrets/*.yaml
+!deploy/secrets/*.example
