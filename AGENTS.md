@@ -15,10 +15,11 @@ Sculta Connector 是 RAG 平台的独立 MCP 微服务，把 `sculta-server`（�
 
 ## 工作流闸门
 
-1. **读规范**：写代码前读 `CODING_STANDARDS.md`；涉及鉴权、契约、部署时读对应文档。
-2. **隔离分支**：禁止直接改 `main`；分支命名 `feat|fix|docs|test|chore/issue-<n>-<slug>`。
-3. **门禁自查**：`bash scripts/ci/quality_gates.sh`；契约/工具定义变化必须更新快照与 `docs/api/`。
-4. **提 PR**：标题带 issue 号，正文首行 `Closes #<n>`，写清变更范围、验证命令、回归风险；必须经评审后合并，禁止作者直接合并。
+1. **认领 issue**：确认 `assignees` 为空或仅本人，再写入并回读确认；未认领不开工。详见 `docs/agents/issue-tracker.md`。
+2. **隔离分支**：禁止直接改 `main`；`git worktree add .worktrees/issue-<n> -b <feat|fix|docs|test|chore>/issue-<n>-<slug>`。
+3. **读规范**：写代码前读 `CODING_STANDARDS.md`；涉及鉴权、契约、部署时读对应文档。
+4. **门禁自查**：`bash scripts/ci/quality_gates.sh`；契约/工具定义变化必须更新快照与 `docs/api/`。
+5. **提 PR**：标题带 issue 号，正文首行 `Closes #<n>`，写清变更范围、验证命令、回归风险；必须经评审后合并，禁止作者直接合并。详见 `docs/agents/pr-workflow.md`。
 
 ## 文档导航
 
@@ -32,14 +33,19 @@ Sculta Connector 是 RAG 平台的独立 MCP 微服务，把 `sculta-server`（�
 | `docs/deployment.md`                       | 镜像、sidecar、K8s、TLS、NetworkPolicy | 部署/发布前      |
 | `docs/security.md`                         | 信任边界、威胁与控制、GPL 边界         | 安全评审时       |
 | `docs/agents/local-testing-playbook.md`    | 本地开发与测试                         | 本地验证时       |
+| `docs/agents/pr-workflow.md`               | Gitea PR 审查合并                      | 提 PR 前         |
 | `deploy/gitops/sculta-connector/README.md` | K8s 清单、Secret、产物卷               | 部署/密钥轮换时  |
 
 ## Agent skills
 
 ### Domain docs
 
-single-context：根 `GLOSSARY.md` + `docs/design/sculta-connector.md`。
+single-context：根 `GLOSSARY.md` + `docs/design/sculta-connector.md`。见 `docs/agents/domain.md`。
 
 ### Issue tracker
 
-Issues 记录在自建 Gitea（`192.168.167.3/ruancuishan/sculta_connector`），使用 Gitea REST API。当前工单为 #1（可行性评估与实现建议）。
+Issues 记录在自建 Gitea（`192.168.167.3/ruancuishan/sculta_connector`），使用 Gitea REST API。见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+默认五个标签：`needs-triage`、`needs-info`、`ready-for-agent`、`ready-for-human`、`wontfix`。见 `docs/agents/triage-labels.md`。
