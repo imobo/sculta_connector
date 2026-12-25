@@ -111,6 +111,7 @@ tests/                # unit / integration
 | [docs/deployment.md](docs/deployment.md)                                       | 镜像、sidecar、K8s、TLS、NetworkPolicy |
 | [docs/security.md](docs/security.md)                                           | 信任边界、威胁与控制                   |
 | [docs/agents/local-testing-playbook.md](docs/agents/local-testing-playbook.md) | 本地开发与测试                         |
+| [docs/agents/pr-workflow.md](docs/agents/pr-workflow.md)                       | Gitea PR 审查合并                      |
 | [CODING_STANDARDS.md](CODING_STANDARDS.md)                                     | 编码规范                               |
 | [AGENTS.md](AGENTS.md)                                                         | AI 代理入口                            |
 | [GLOSSARY.md](GLOSSARY.md)                                                     | 领域术语表                             |

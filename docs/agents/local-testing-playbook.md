@@ -71,3 +71,22 @@ npm run build
 ## 6. 本地验证产物
 
 fake 模式下 `export` 返回的 `download_url` 使用请求 `Host` + `X-Forwarded-Proto` 推导；若通过 MCP 客户端调用，记得带 `x-forwarded-proto: http` 或配置 `ARTIFACT_PUBLIC_BASE_URL`。集成测试已覆盖该路径。
+
+## 7. 故障排查
+
+| 现象         | 排查                                                                                                  |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `readyz` 503 | `SCULTA_ADAPTER=http` 时 sculta-server `/health` 是否可达；`SCULTA_BASE_URL` 是否正确                 |
+| 启动失败     | 对照 [../configuration.md](../configuration.md) 启动校验规则；`CHAM_RAG_INTERNAL_SECRET` ≥32 字符     |
+| MCP 鉴权失败 | `AUTH_INVALID`：`X-Internal-Secret` 是否匹配；断言 `iss`/`aud=sculta`/`exp≤60s`/时钟偏差              |
+| 产物下载 404 | 产物是否过期被清理；签名是否被改写；`Host`/`X-Forwarded-Proto` 或 `ARTIFACT_PUBLIC_BASE_URL` 是否正确 |
+| 并发超限     | `RATE_LIMITED`：检查 `SCULTA_PER_USER_CONCURRENCY` / `SCULTA_GLOBAL_MAX_CONCURRENCY`                  |
+| 端口冲突     | 8443 是否被占用；改本地 `MCP_PORT`                                                                    |
+
+## 8. 相关文档
+
+- [pr-workflow.md](pr-workflow.md)
+- [issue-tracker.md](issue-tracker.md)
+- [../configuration.md](../configuration.md)
+- [../deployment.md](../deployment.md)
+- [../../CODING_STANDARDS.md](../../CODING_STANDARDS.md)
